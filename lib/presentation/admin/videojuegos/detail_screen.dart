@@ -104,6 +104,13 @@ class _DetailScreenState extends State<DetailScreen> {
         label: videojuego.nombre,
         subtitle: 'Videojuego',
       ),
+      ...videojuego.imagenes.map(
+        (url) => SliderImage(
+          url: url,
+          label: videojuego.nombre,
+          subtitle: 'Imagen',
+        ),
+      ),
       ...videojuego.dlcs.map(
         (dlc) => SliderImage(
           url: dlc.imagen,

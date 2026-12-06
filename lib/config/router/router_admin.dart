@@ -1,6 +1,7 @@
 import 'package:cuenta/config/router/router_model.dart';
 import 'package:cuenta/presentation/admin/profile/profile_screen.dart';
 import 'package:cuenta/presentation/admin/screen_admin.dart';
+import 'package:cuenta/presentation/admin/videojuegos/add_screen.dart';
 import 'package:cuenta/presentation/admin/videojuegos/detail_screen.dart';
 import 'package:flutter/material.dart';
 
@@ -20,6 +21,15 @@ final routerConfigAdmin = <RouterModel>[
     title: 'Videojuego',
     patch: '/admin/videojuegos/:id',
     icon: Icons.sports_esports,
+    description: '',
+    inDrawer: false,
+  ),
+  RouterModel(
+    name: 'Agregar videojuego',
+    screen: (context, state) => const AddScreen(),
+    title: 'Agregar videojuego',
+    patch: '/admin/agregar',
+    icon: Icons.add_circle,
     description: '',
     inDrawer: false,
   ),

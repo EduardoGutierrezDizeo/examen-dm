@@ -10,6 +10,7 @@ class VideojuegoModel {
   final String descripcion;
   final String imagen;
   final List<VideojuegoDlc> dlcs;
+  final List<String> imagenes;
 
   const VideojuegoModel({
     required this.id,
@@ -23,6 +24,7 @@ class VideojuegoModel {
     required this.descripcion,
     required this.imagen,
     required this.dlcs,
+    this.imagenes = const [],
   });
 
   factory VideojuegoModel.fromJson(dynamic json) {
@@ -40,6 +42,7 @@ class VideojuegoModel {
       descripcion: _asString(data['descripcion']),
       imagen: _asString(data['imagen']),
       dlcs: _asDlcs(data['dlcs']),
+      imagenes: _asImagenes(data['imagenes']),
     );
   }
 }
@@ -72,4 +75,12 @@ int _asInt(dynamic value) {
 List<VideojuegoDlc> _asDlcs(dynamic value) {
   if (value is! List) return const [];
   return value.map(VideojuegoDlc.fromJson).toList();
+}
+
+List<String> _asImagenes(dynamic value) {
+  if (value is! List) return const [];
+  return value
+      .map((item) => item is Map ? _asString(item['url']) : '')
+      .where((url) => url.isNotEmpty)
+      .toList();
 }

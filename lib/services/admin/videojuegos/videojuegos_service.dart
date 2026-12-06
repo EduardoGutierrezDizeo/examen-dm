@@ -36,4 +36,36 @@ class VideojuegosService {
       throw ApiException.fromDb(e);
     }
   }
+
+  static Future<void> addVideojuego({
+    required String nombre,
+    required String genero,
+    required String plataforma,
+    required String calificacion,
+    required String precio,
+    required String desarrolladora,
+    required String paisOrigen,
+    required String descripcion,
+    required String imagen,
+    List<String> imagenes = const [],
+  }) async {
+    try {
+      await VideojuegoRepositorio().insertVideojuego(
+        nombre: nombre,
+        genero: genero,
+        plataforma: plataforma,
+        calificacion: calificacion,
+        precio: precio,
+        desarrolladora: desarrolladora,
+        paisOrigen: paisOrigen,
+        descripcion: descripcion,
+        imagen: imagen,
+        imagenes: imagenes,
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException.fromDb(e);
+    }
+  }
 }

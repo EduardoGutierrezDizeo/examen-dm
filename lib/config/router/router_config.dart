@@ -33,6 +33,7 @@ final appRouter = GoRouter(
       builder: (context, state, child) {
         return Layout(
           title: state.topRoute?.name ?? 'Administrador',
+          location: state.uri.path,
           child: child,
         );
       },

@@ -25,6 +25,15 @@ final routerConfigAdmin = <RouterModel>[
     inDrawer: false,
   ),
   RouterModel(
+    name: 'Editar videojuego',
+    screen: (context, state) => AddScreen(id: state.pathParameters['id']),
+    title: 'Editar videojuego',
+    patch: '/admin/videojuegos/:id/editar',
+    icon: Icons.edit,
+    description: '',
+    inDrawer: false,
+  ),
+  RouterModel(
     name: 'Agregar videojuego',
     screen: (context, state) => const AddScreen(),
     title: 'Agregar videojuego',

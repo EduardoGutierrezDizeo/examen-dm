@@ -2,7 +2,6 @@ import 'package:cuenta/database/database_helper.dart';
 import 'package:cuenta/model/admin/videojuego_model.dart';
 
 class VideojuegoRepositorio {
-  // Crea la tabla de imágenes adicionales si todavía no existe.
   Future<void> _asegurarTablaImagenes(dynamic db) async {
     await db.execute(
       'CREATE TABLE IF NOT EXISTS videojuego_imagen ('
@@ -61,10 +60,8 @@ class VideojuegoRepositorio {
   }) async {
     final db = await DatabaseHelper().database;
 
-    // Antes de la transacción: CREATE TABLE confirma cualquier transacción abierta.
     await _asegurarTablaImagenes(db);
 
-    // O se guarda el juego con todas sus imágenes, o no se guarda nada.
     await db.transactional((conn) async {
       final result = await conn.execute(
         'INSERT INTO videojuego '
@@ -94,6 +91,75 @@ class VideojuegoRepositorio {
           {'videojuego_id': videojuegoId, 'url': url},
         );
       }
+    });
+  }
+
+  Future<void> updateVideojuego({
+    required int id,
+    required String nombre,
+    required String genero,
+    required String plataforma,
+    required String calificacion,
+    required String precio,
+    required String desarrolladora,
+    required String paisOrigen,
+    required String descripcion,
+    required String imagen,
+    List<String> imagenes = const [],
+  }) async {
+    final db = await DatabaseHelper().database;
+    await _asegurarTablaImagenes(db);
+
+    await db.transactional((conn) async {
+      await conn.execute(
+        'UPDATE videojuego SET nombre = :nombre, genero = :genero, '
+        'plataforma = :plataforma, calificacion = :calificacion, '
+        'precio = :precio, desarrolladora = :desarrolladora, '
+        'pais_origen = :pais_origen, descripcion = :descripcion, '
+        'imagen = :imagen WHERE id = :id',
+        {
+          'id': id,
+          'nombre': nombre,
+          'genero': genero,
+          'plataforma': plataforma,
+          'calificacion': calificacion,
+          'precio': precio,
+          'desarrolladora': desarrolladora,
+          'pais_origen': paisOrigen,
+          'descripcion': descripcion,
+          'imagen': imagen,
+        },
+      );
+
+      await conn.execute(
+        'DELETE FROM videojuego_imagen WHERE videojuego_id = :id',
+        {'id': id},
+      );
+
+      for (final url in imagenes) {
+        await conn.execute(
+          'INSERT INTO videojuego_imagen (videojuego_id, url) '
+          'VALUES (:videojuego_id, :url)',
+          {'videojuego_id': id, 'url': url},
+        );
+      }
+    });
+  }
+
+  Future<void> deleteVideojuego(int id) async {
+    final db = await DatabaseHelper().database;
+    await _asegurarTablaImagenes(db);
+
+    await db.transactional((conn) async {
+      await conn.execute(
+        'DELETE FROM dlc WHERE videojuego_id = :id',
+        {'id': id},
+      );
+      await conn.execute(
+        'DELETE FROM videojuego_imagen WHERE videojuego_id = :id',
+        {'id': id},
+      );
+      await conn.execute('DELETE FROM videojuego WHERE id = :id', {'id': id});
     });
   }
 }

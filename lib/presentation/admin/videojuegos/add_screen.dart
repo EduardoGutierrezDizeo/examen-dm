@@ -1,10 +1,13 @@
 import 'package:cuenta/helpers/api_exception.dart';
+import 'package:cuenta/presentation/shared/error_retry_widget.dart';
 import 'package:cuenta/services/admin/videojuegos/videojuegos_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 class AddScreen extends StatefulWidget {
-  const AddScreen({super.key});
+  final String? id;
+
+  const AddScreen({super.key, this.id});
 
   @override
   State<AddScreen> createState() => _AddScreenState();
@@ -28,6 +31,61 @@ class _AddScreenState extends State<AddScreen> {
   bool saving = false;
   String? error;
 
+  bool loading = false;
+  String? loadError;
+
+  bool get _editando => widget.id != null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_editando) _cargar();
+  }
+
+  Future<void> _cargar() async {
+    setState(() {
+      loading = true;
+      loadError = null;
+    });
+
+    try {
+      final juego = await VideojuegosService.getDetail(widget.id!);
+      if (!mounted) return;
+
+      for (final controller in _imagenes) {
+        controller.dispose();
+      }
+
+      setState(() {
+        _nombre.text = juego.nombre;
+        _genero.text = juego.genero;
+        _plataforma.text = juego.plataforma;
+        _calificacion.text = juego.calificacion;
+        _precio.text = juego.precio;
+        _desarrolladora.text = juego.desarrolladora;
+        _paisOrigen.text = juego.paisOrigen;
+        _descripcion.text = juego.descripcion;
+        _imagen.text = juego.imagen;
+        _imagenes
+          ..clear()
+          ..addAll(juego.imagenes.map((url) => TextEditingController(text: url)));
+        loading = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        loadError = e.message;
+        loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        loadError = 'Ocurrió un error inesperado.';
+        loading = false;
+      });
+    }
+  }
+
   @override
   void dispose() {
     _nombre.dispose();
@@ -45,7 +103,6 @@ class _AddScreenState extends State<AddScreen> {
     super.dispose();
   }
 
-  // Acepta coma o punto como separador decimal.
   String _normalizar(String value) => value.trim().replaceAll(',', '.');
 
   String? _requerido(String? value) {
@@ -87,7 +144,7 @@ class _AddScreenState extends State<AddScreen> {
 
   String? _validarImagen(String? value) {
     final texto = value?.trim() ?? '';
-    if (texto.isEmpty) return null; // La imagen es opcional.
+    if (texto.isEmpty) return null;
     final uri = Uri.tryParse(texto);
     final valida =
         uri != null && (uri.scheme == 'http' || uri.scheme == 'https');
@@ -105,25 +162,52 @@ class _AddScreenState extends State<AddScreen> {
     });
 
     try {
-      await VideojuegosService.addVideojuego(
-        nombre: _nombre.text.trim(),
-        genero: _genero.text.trim(),
-        plataforma: _plataforma.text.trim(),
-        calificacion: _normalizar(_calificacion.text),
-        precio: _normalizar(_precio.text),
-        desarrolladora: _desarrolladora.text.trim(),
-        paisOrigen: _paisOrigen.text.trim(),
-        descripcion: _descripcion.text.trim(),
-        imagen: _imagen.text.trim(),
-        imagenes: _imagenes.map((c) => c.text.trim()).toList(),
-      );
+      final nombre = _nombre.text.trim();
+      final imagenes = _imagenes.map((c) => c.text.trim()).toList();
+
+      if (_editando) {
+        await VideojuegosService.updateVideojuego(
+          id: int.parse(widget.id!),
+          nombre: nombre,
+          genero: _genero.text.trim(),
+          plataforma: _plataforma.text.trim(),
+          calificacion: _normalizar(_calificacion.text),
+          precio: _normalizar(_precio.text),
+          desarrolladora: _desarrolladora.text.trim(),
+          paisOrigen: _paisOrigen.text.trim(),
+          descripcion: _descripcion.text.trim(),
+          imagen: _imagen.text.trim(),
+          imagenes: imagenes,
+        );
+      } else {
+        await VideojuegosService.addVideojuego(
+          nombre: nombre,
+          genero: _genero.text.trim(),
+          plataforma: _plataforma.text.trim(),
+          calificacion: _normalizar(_calificacion.text),
+          precio: _normalizar(_precio.text),
+          desarrolladora: _desarrolladora.text.trim(),
+          paisOrigen: _paisOrigen.text.trim(),
+          descripcion: _descripcion.text.trim(),
+          imagen: _imagen.text.trim(),
+          imagenes: imagenes,
+        );
+      }
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('"${_nombre.text.trim()}" se agregó con éxito')),
+        SnackBar(
+          content: Text(
+            _editando
+                ? '"$nombre" se actualizó con éxito'
+                : '"$nombre" se agregó con éxito',
+          ),
+        ),
       );
-      context.go('/admin/videojuegos');
+      context.go(
+        _editando ? '/admin/videojuegos/${widget.id}' : '/admin/videojuegos',
+      );
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -142,6 +226,16 @@ class _AddScreenState extends State<AddScreen> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+
+    if (loading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    if (loadError != null) {
+      return Scaffold(
+        body: ErrorRetryWidget(message: loadError!, onRetry: _cargar),
+      );
+    }
 
     return Scaffold(
       body: SafeArea(
@@ -262,7 +356,11 @@ class _AddScreenState extends State<AddScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.save),
-                      label: Text(saving ? 'Guardando...' : 'Guardar'),
+                      label: Text(
+                        saving
+                            ? 'Guardando...'
+                            : (_editando ? 'Guardar cambios' : 'Guardar'),
+                      ),
                     ),
                   ],
                 ),

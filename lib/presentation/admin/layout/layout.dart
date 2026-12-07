@@ -17,17 +17,45 @@ class Layout extends StatelessWidget {
   static const String rutaVideojuegos = '/admin/videojuegos';
   static const String rutaAgregar = '/admin/agregar';
 
-  // La barra inferior solo aparece en las pantallas de videojuegos
-  // (lista, detalle y agregar), no en el perfil.
   bool get _mostrarBarra =>
       location.startsWith(rutaVideojuegos) || location == rutaAgregar;
 
   int get _indiceActual => location == rutaAgregar ? 1 : 0;
 
+  String? get _rutaAtras {
+    if (location.isEmpty || location == rutaVideojuegos) return null;
+    if (location.endsWith('/editar')) {
+      return location.substring(0, location.length - '/editar'.length);
+    }
+    return rutaVideojuegos;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final atras = _rutaAtras;
+
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        title: Text(title),
+        leading: atras == null
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.arrow_back),
+                tooltip: 'Volver',
+                onPressed: () => context.go(atras),
+              ),
+        actions: atras == null
+            ? null
+            : [
+                Builder(
+                  builder: (innerContext) => IconButton(
+                    icon: const Icon(Icons.menu),
+                    tooltip: 'Menú',
+                    onPressed: () => Scaffold.of(innerContext).openDrawer(),
+                  ),
+                ),
+              ],
+      ),
       drawer: DrawerWidget(),
       body: child,
       bottomNavigationBar: _mostrarBarra
